@@ -96,6 +96,21 @@ button:focus-visible { outline: 2px solid var(--diamond); outline-offset: 3px; }
 .reward img { width: 100%; height: auto; display: block; border: 2px solid var(--line); }
 .reward a { color: var(--diamond); font-weight: 700; overflow-wrap: anywhere; }
 .hint { font-size: 12px; color: var(--muted); }
+.levels { display: flex; flex-wrap: wrap; gap: 8px; }
+.levels a {
+  font-family: var(--display); font-size: 10px; text-decoration: none;
+  color: var(--muted); border: 2px solid var(--line); background: var(--panel); padding: 8px 10px;
+}
+.levels a[aria-current] { color: #08130a; background: var(--accent); border-color: var(--accent); }
+.levels a:focus-visible { outline: 2px solid var(--diamond); outline-offset: 2px; }
+.riddle {
+  font-family: var(--display);
+  font-size: clamp(16px, 5vw, 24px);
+  line-height: 1.8;
+  color: var(--accent);
+  white-space: pre-line;
+  padding-block: 12px;
+}
 .cursor::after { content: "_"; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 [hidden] { display: none !important; }
@@ -106,6 +121,8 @@ button:focus-visible { outline: 2px solid var(--diamond); outline-offset: 3px; }
 
 <div class="wrap">
   <h1>ADVENT OF CHEATS<span class="cursor"></span></h1>
+
+  <nav class="levels" id="levels" aria-label="Уровни"></nav>
 
   <section class="term" id="day"></section>
 
@@ -168,36 +185,68 @@ button:focus-visible { outline: 2px solid var(--diamond); outline-offset: 3px; }
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>
-// Дни календаря. reward — ссылка, зашифрованная паролем дня (см. encrypt.mjs).
+// Дни календаря.
+// Загадка с паролем: { date, code, reward } — reward из encrypt.mjs.
+// Просто текст (задание в реальности): { date, text, note }.
 const DAYS = [
   {
     date: "1 декабря",
     code: "UFJPS0FDSCBVUk9WRU5fMQ==",
     reward: {"check":"4e8cdc4c9983496c68b4e0bbd66985c3ef283ec8b7bf9dfc762820ed67791451","data":"4da54df74577df3b91779db8a7d2c35efd2deb495b14ef443bcac3eaceaf843e92edf1d0512bf8e0256b"}
+  },
+  {
+    date: "2 декабря",
+    text: "Тили-бом! Тили-бом!\nЗагорелся...",
+    note: "Квест в реальном мире. Награда спрятана."
   }
 ];
 
-const day = DAYS[DAYS.length - 1];
+const levelsEl = document.getElementById("levels");
 const el = document.getElementById("day");
-el.innerHTML = `
-  <div class="bar"><span>level ${DAYS.length} / 31</span><span class="date"></span></div>
-  <div class="body">
-    <div class="label">Зашифрованное сообщение</div>
-    <div class="code"></div>
-    <form id="f" autocomplete="off">
-      <input id="answer" placeholder="ответ" aria-label="Ответ" spellcheck="false">
-      <button type="submit">ВВЕСТИ</button>
-    </form>
-    <div class="reward" id="reward" hidden>
-      <b>ДОСТУП РАЗРЕШЁН</b>
-      <img id="prize" alt="Награда" hidden>
-      <a id="link" target="_blank" rel="noopener">Открыть награду →</a>
-    </div>
-  </div>`;
-el.querySelector(".date").textContent = day.date;
-el.querySelector(".code").textContent = day.code;
 
-document.getElementById("f").addEventListener("submit", async e => {
+function render(n) {
+  const day = DAYS[n - 1];
+  levelsEl.innerHTML = "";
+  DAYS.forEach((d, i) => {
+    const a = document.createElement("a");
+    a.href = "#level-" + (i + 1);
+    a.textContent = "LVL " + (i + 1);
+    if (i + 1 === n) a.setAttribute("aria-current", "page");
+    levelsEl.append(a);
+  });
+
+  if (day.text) {
+    el.innerHTML = `
+      <div class="bar"><span>level ${n} / 31</span><span class="date"></span></div>
+      <div class="body">
+        <div class="label"></div>
+        <div class="riddle"></div>
+      </div>`;
+    el.querySelector(".label").textContent = day.note || "";
+    el.querySelector(".riddle").textContent = day.text;
+  } else {
+    el.innerHTML = `
+      <div class="bar"><span>level ${n} / 31</span><span class="date"></span></div>
+      <div class="body">
+        <div class="label">Зашифрованное сообщение</div>
+        <div class="code"></div>
+        <form id="f" autocomplete="off">
+          <input id="answer" placeholder="ответ" aria-label="Ответ" spellcheck="false">
+          <button type="submit">ВВЕСТИ</button>
+        </form>
+        <div class="reward" id="reward" hidden>
+          <b>ДОСТУП РАЗРЕШЁН</b>
+          <img id="prize" alt="Награда" hidden>
+          <a id="link" target="_blank" rel="noopener">Открыть награду →</a>
+        </div>
+      </div>`;
+    el.querySelector(".code").textContent = day.code;
+    document.getElementById("f").addEventListener("submit", e => submit(e, day));
+  }
+  el.querySelector(".date").textContent = day.date;
+}
+
+async function submit(e, day) {
   e.preventDefault();
   const v = document.getElementById("answer").value;
   if (!v.trim()) return;
@@ -223,7 +272,15 @@ document.getElementById("f").addEventListener("submit", async e => {
     link.href = prize;
     link.textContent = "Открыть награду →";
   }
-});
+}
+
+function fromHash() {
+  const m = location.hash.match(/^#level-(\d+)$/);
+  const n = m ? +m[1] : DAYS.length;
+  render(n >= 1 && n <= DAYS.length ? n : DAYS.length);
+}
+window.addEventListener("hashchange", fromHash);
+fromHash();
 </script>
 </body>
 </html>
