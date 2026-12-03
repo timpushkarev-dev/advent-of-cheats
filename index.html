@@ -96,6 +96,17 @@ button:focus-visible { outline: 2px solid var(--diamond); outline-offset: 3px; }
 .reward img { width: 100%; height: auto; display: block; border: 2px solid var(--line); }
 .reward a { color: var(--diamond); font-weight: 700; overflow-wrap: anywhere; }
 .hint { font-size: 12px; color: var(--muted); }
+.intro { margin: 0; line-height: 1.6; max-width: 60ch; }
+.scriptbox { position: relative; min-width: 0; }
+.script {
+  margin: 0; background: #0b0f0c; border: 1px dashed var(--line);
+  padding: 44px 14px 14px; font-family: var(--mono); font-size: 13px; line-height: 1.55;
+  color: var(--fg); overflow-x: auto; white-space: pre;
+}
+.copy {
+  position: absolute; top: 8px; right: 8px; font-size: 9px; padding: 8px 10px; box-shadow: none;
+}
+.prize-text { margin: 0; white-space: pre-line; line-height: 1.7; font-size: 16px; }
 .levels { display: flex; flex-wrap: wrap; gap: 8px; }
 .levels a {
   font-family: var(--display); font-size: 10px; text-decoration: none;
@@ -186,7 +197,7 @@ button:focus-visible { outline: 2px solid var(--diamond); outline-offset: 3px; }
 </script>
 <script>
 // Дни календаря.
-// Загадка с паролем: { date, code, reward } — reward из encrypt.mjs.
+// Загадка с паролем: { date, code | script, intro?, reward } — reward из encrypt.mjs.
 // Просто текст (задание в реальности): { date, text, note }.
 const DAYS = [
   {
@@ -198,6 +209,12 @@ const DAYS = [
     date: "2 декабря",
     text: "Тили-бом! Тили-бом!\nЗагорелся...",
     note: "Квест в реальном мире. Награда спрятана."
+  },
+  {
+    date: "3 декабря",
+    intro: "Перехвачен дешифратор. Он выдаёт пароль, но кривой: кто-то сломал одну строчку. Скопируй, найди баг, почини и запусти (на компе или в любом онлайн-Python). ИИ можно.",
+    script: "# CREEPER_DECODER.py  v0.3\n# Дешифратор пароля дня 3.\n# Скрипт работает, но выдаёт кривой пароль: кто-то сломал ОДНУ строчку.\n# Найди баг, почини, запусти. Правильный пароль сайт примет.\n\nSECRET = [16, 21, 11, 18, 28, 12, 16, 23, 25, 21, 12, 103]\nKEY = \"STEVE\"\n\n\ndef decode(data, key):\n    result = \"\"\n    for i in range(len(data)):\n        k = key[i % (len(key) - 1)]\n        result += chr(data[i] ^ ord(k))\n    return result\n\n\nprint(\"PASSWORD:\", decode(SECRET, KEY))\n",
+    reward: {"check":"5e72ca71a63e6de33ced0d0730adb33f39757b6e4f1f9547504a1d98b07c6eeb","data":"1c374ff18d218338ce5dc22bda96004e846b725d11ff5c1c9b9e536f7196040def532b49260a241c1a3287ec52857254f78a5bb89d6077686354890269a701ec3407b452092d3bce890ba7ffa5364e0133115aa1c5b0f2b59c136b33ef19c17684067892362f8be04c334c66d0fb55938ca7ba22bdeaca9a8f5301d47607e855436af8e8431b7411a12ea0450e69bfb35b57de8830ec0c4793f9fc6ea35b6551f2a050e18d1d7e925f4fc61dab9653dda9b1db38c9ed5d04a3e5c71f4952e336f03d3d6df44c7134fe562b28b422"}
   }
 ];
 
@@ -228,8 +245,11 @@ function render(n) {
     el.innerHTML = `
       <div class="bar"><span>level ${n} / 31</span><span class="date"></span></div>
       <div class="body">
-        <div class="label">Зашифрованное сообщение</div>
-        <div class="code"></div>
+        <p class="intro" hidden></p>
+        <div class="label">${day.script ? "Код" : "Зашифрованное сообщение"}</div>
+        ${day.script
+          ? `<div class="scriptbox"><button type="button" class="copy" id="copy">КОПИРОВАТЬ</button><pre class="script"></pre></div>`
+          : `<div class="code"></div>`}
         <form id="f" autocomplete="off">
           <input id="answer" placeholder="ответ" aria-label="Ответ" spellcheck="false">
           <button type="submit">ВВЕСТИ</button>
@@ -237,10 +257,25 @@ function render(n) {
         <div class="reward" id="reward" hidden>
           <b>ДОСТУП РАЗРЕШЁН</b>
           <img id="prize" alt="Награда" hidden>
+          <p class="prize-text" id="prizeText" hidden></p>
           <a id="link" target="_blank" rel="noopener">Открыть награду →</a>
         </div>
       </div>`;
-    el.querySelector(".code").textContent = day.code;
+    if (day.intro) { const p = el.querySelector(".intro"); p.textContent = day.intro; p.hidden = false; }
+    if (day.script) {
+      el.querySelector(".script").textContent = day.script;
+      const btn = document.getElementById("copy");
+      btn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(day.script); btn.textContent = "СКОПИРОВАНО"; }
+        catch (_) {
+          const r = document.createRange(); r.selectNodeContents(el.querySelector(".script"));
+          const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); btn.textContent = "ВЫДЕЛЕНО: CTRL+C";
+        }
+        setTimeout(() => { btn.textContent = "КОПИРОВАТЬ"; }, 2000);
+      });
+    } else {
+      el.querySelector(".code").textContent = day.code;
+    }
     document.getElementById("f").addEventListener("submit", e => submit(e, day));
   }
   el.querySelector(".date").textContent = day.date;
@@ -268,6 +303,10 @@ async function submit(e, day) {
     link.href = url;
     link.download = "nagrada-" + day.date.replace(/\s+/g, "-") + "." + (mime.split("/")[1] || "bin");
     link.textContent = "Скачать награду ↓";
+  } else if (prize.startsWith("text:")) {
+    const t = document.getElementById("prizeText");
+    t.textContent = prize.slice(5); t.hidden = false;
+    link.hidden = true;
   } else {
     link.href = prize;
     link.textContent = "Открыть награду →";
