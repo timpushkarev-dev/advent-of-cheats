@@ -107,6 +107,13 @@ button:focus-visible { outline: 2px solid var(--diamond); outline-offset: 3px; }
   position: absolute; top: 8px; right: 8px; font-size: 9px; padding: 8px 10px; box-shadow: none;
 }
 .prize-text { margin: 0; white-space: pre-line; line-height: 1.7; font-size: 16px; }
+.denied {
+  font-family: var(--display); font-size: 11px; line-height: 1.6;
+  color: #ff6b5e; border: 2px solid #ff6b5e; background: #2a0f0c; padding: 12px;
+}
+.shake { animation: shake .35s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
 .levels { display: flex; flex-wrap: wrap; gap: 8px; }
 .levels a {
   font-family: var(--display); font-size: 10px; text-decoration: none;
@@ -254,6 +261,7 @@ function render(n) {
           <input id="answer" placeholder="ответ" aria-label="Ответ" spellcheck="false">
           <button type="submit">ВВЕСТИ</button>
         </form>
+        <div class="denied" id="denied" role="alert" hidden>ACCESS DENIED · неверный пароль</div>
         <div class="reward" id="reward" hidden>
           <b>ДОСТУП РАЗРЕШЁН</b>
           <img id="prize" alt="Награда" hidden>
@@ -286,7 +294,14 @@ async function submit(e, day) {
   const v = document.getElementById("answer").value;
   if (!v.trim()) return;
   const prize = Advent.unlock(v, day.reward);
-  if (!prize) return; // неверный пароль: ничего не происходит
+  const denied = document.getElementById("denied");
+  if (!prize) {
+    document.getElementById("reward").hidden = true;
+    denied.hidden = false;
+    denied.classList.remove("shake"); void denied.offsetWidth; denied.classList.add("shake");
+    return;
+  }
+  denied.hidden = true;
   const link = document.getElementById("link");
   document.getElementById("reward").hidden = false;
   if (prize.startsWith("file:")) {
