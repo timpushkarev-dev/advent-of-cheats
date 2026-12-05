@@ -222,6 +222,12 @@ const DAYS = [
     intro: "Перехвачен дешифратор. Он выдаёт пароль, но кривой: кто-то сломал одну строчку. Скопируй, найди баг, почини и запусти (на компе или в любом онлайн-Python). ИИ можно.",
     script: "# CREEPER_DECODER.py  v0.3\n# Дешифратор пароля дня 3.\n# Скрипт работает, но выдаёт кривой пароль: кто-то сломал ОДНУ строчку.\n# Найди баг, почини, запусти. Правильный пароль сайт примет.\n\nSECRET = [16, 21, 11, 18, 28, 12, 16, 23, 25, 21, 12, 103]\nKEY = \"STEVE\"\n\n\ndef decode(data, key):\n    result = \"\"\n    for i in range(len(data)):\n        k = key[i % (len(key) - 1)]\n        result += chr(data[i] ^ ord(k))\n    return result\n\n\nprint(\"PASSWORD:\", decode(SECRET, KEY))\n",
     reward: {"check":"5e72ca71a63e6de33ced0d0730adb33f39757b6e4f1f9547504a1d98b07c6eeb","data":"1c374ff18d218338ce5dc22bda96004e846b725d11ff5c1c9b9e536f7196040def532b49260a241c1a3287ec52857254f78a5bb89d6077686354890269a701ec3407b452092d3bce890ba7ffa5364e0133115aa1c5b0f2b59c136b33ef19c17684067892362f8be04c334c66d0fb55938ca7ba22bdeaca9a8f5301d47607e855436af8e8431b7411a12ea0450e69bfb35b57de8830ec0c4793f9fc6ea35b6551f2a050e18d1d7e925f4fc61dab9653dda9b1db38c9ed5d04a3e5c71f4952e336f03d3d6df44c7134fe562b28b422"}
+  },
+  {
+    date: "6 декабря",
+    intro: "Птицы атакуют! Построй убежище для зелёных поросят и пройди первый уровень игры «Свинобункер». После победы игра выдаст пароль.",
+    game: "svinobunker/",
+    reward: {"check":"f2b58afab845a5a8c20783e9b1e6abb8f60cc095f1f4132720f4a873347c8f55","data":"33798effc41300537150f83306721e8fe036361e8f39174409f37d6cecc92f8f5cdef441f5e11c756930f065925ff8e32b4a557f5ed11580f2ccf52c277216d6f76ec1d48b6328f9758c03d39407a33afde295f19d49"}
   }
 ];
 
@@ -253,8 +259,8 @@ function render(n) {
       <div class="bar"><span>level ${n} / 31</span><span class="date"></span></div>
       <div class="body">
         <p class="intro" hidden></p>
-        <div class="label">${day.script ? "Код" : "Зашифрованное сообщение"}</div>
-        ${day.script
+        <div class="label">${day.game ? "Игра" : day.script ? "Код" : "Зашифрованное сообщение"}</div>
+        ${day.game ? `<a class="code" id="play" style="display:block;text-decoration:none;text-align:center">▶ ИГРАТЬ В «СВИНОБУНКЕР»</a>` : day.script
           ? `<div class="scriptbox"><button type="button" class="copy" id="copy">КОПИРОВАТЬ</button><pre class="script"></pre></div>`
           : `<div class="code"></div>`}
         <form id="f" autocomplete="off">
@@ -281,6 +287,8 @@ function render(n) {
         }
         setTimeout(() => { btn.textContent = "КОПИРОВАТЬ"; }, 2000);
       });
+    } else if (day.game) {
+      document.getElementById("play").href = day.game;
     } else {
       el.querySelector(".code").textContent = day.code;
     }
