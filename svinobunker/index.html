@@ -141,7 +141,7 @@ function onContact(A,B,cs,isNew){ /* returns false to drop the contact (body des
   hurt(o,dm);tone(140+Math.random()*60,.1,'triangle',.12);return true}
  if(imp>150){const d=(imp-150)/(A.invM+B.invM)*KC;if(A.invM)hurt(A,d);if(B.invM)hurt(B,d);if(imp>260&&(A.kind==='block'||B.kind==='block'))noise(.06,Math.min(.12,imp/5000),500)}
  return!(A.dead||B.dead)}
-function step(dt){
+function step(dt){if(!(dt>0))return;
  const all=[...terrain,...bodies.filter(b=>!b.dead),...birds.filter(b=>!b.gone)],boxes=all.map(bb),seen=new Set(),inv=1/dt;
  for(const b of all)if(b.invM){b.vy+=G*dt;b.load=0}
  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){let A=all[i],B=all[j];if(!A.invM&&!B.invM)continue;if(A.kind==='bird'&&B.kind==='bird')continue;
@@ -166,7 +166,8 @@ function step(dt){
   Px=d*tx;Py=d*ty;A.vx-=A.invM*Px;A.vy-=A.invM*Py;A.av-=A.invI*(c.r1x*Py-c.r1y*Px);B.vx+=B.invM*Px;B.vy+=B.invM*Py;B.av+=B.invI*(c.r2x*Py-c.r2y*Px)}}
  for(const a of arbs.values())for(const c of a.cs){a.A.load+=c.Pn;a.B.load+=c.Pn}
  for(const b of all){if(!b.invM)continue;const s=Math.hypot(b.vx,b.vy);if(s>2500){b.vx*=2500/s;b.vy*=2500/s}b.av=clamp(b.av*.998,-30,30);
-  b.px+=b.vx*dt;b.py+=b.vy*dt;b.rot+=b.av*dt;
+  const ox=b.px,oy=b.py,or=b.rot;b.px+=b.vx*dt;b.py+=b.vy*dt;b.rot+=b.av*dt;
+  if(!isFinite(b.px+b.py+b.rot+b.vx+b.vy+b.av)){b.px=ox;b.py=oy;b.rot=or;b.vx=b.vy=b.av=0;b.load=0}
   const lim=b.crush||(b.kind==='block'&&MAT[b.mat].crush);if(lim){const top=(b.load*inv-b.m*G)/(2*G);if(top>lim)hurt(b,(top-lim)*1.5*dt,1)}}
  for(const b of bodies)if(!b.dead&&(b.py>H+80||b.px<-150||b.px>W+150))kill(b)}
 function hurt(b,d,quiet){if(b.dead||d<=0)return;b.hp-=d*fragOf(b);if(b.kind==='pig'&&!quiet)b.ouch=.4;if(b.kind==='pig'&&quiet)b.squish=.2;if(b.hp<=0)kill(b)}
@@ -371,9 +372,9 @@ function render(){const dpr=Math.min(devicePixelRatio||1,2),cw=cv.clientWidth;if
 function drawMute(){ctx.save();ctx.fillStyle='rgba(0,0,0,.35)';rr(16,16,56,56,14);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(28,36);ctx.lineTo(37,36);ctx.lineTo(48,26);ctx.lineTo(48,62);ctx.lineTo(37,52);ctx.lineTo(28,52);ctx.closePath();ctx.fill();
  ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.lineCap='round';if(sound){ctx.beginPath();ctx.arc(48,44,8,-.9,.9);ctx.stroke();ctx.beginPath();ctx.arc(48,44,15,-.9,.9);ctx.stroke()}else{ctx.strokeStyle='#ff6b5b';ctx.beginPath();ctx.moveTo(54,36);ctx.lineTo(66,52);ctx.moveTo(66,36);ctx.lineTo(54,52);ctx.stroke()}ctx.restore()}
 let last=performance.now();
-function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;for(let i=0;i<speed;i++)update(dt);render();requestAnimationFrame(frame)}
+function frame(now){const dt=Math.min(.033,(now-last)/1000);if(dt>0){last=now;for(let i=0;i<speed;i++)update(dt)}render();requestAnimationFrame(frame)}
 if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__game={get state(){return state},get bodies(){return bodies},loadLevel,startAttack,get save(){return save},
- tick(n){for(let i=0;i<n&&(state==='attack'||state==='build');i++)update(1/60);render();return state}};
+ tick(n,dt=1/60){for(let i=0;i<n&&(state==="attack"||state==="build");i++)update(dt);render();return state}};
 loadLevel(0);showMenu();requestAnimationFrame(frame);
 }
 </script>
